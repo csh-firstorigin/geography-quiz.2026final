@@ -38,12 +38,15 @@ input.t{width:100%;font:inherit;font-size:1rem;padding:12px;border:1px solid var
 .stats{min-height:0}.sk2{font-size:.8rem;color:var(--acc);font-weight:700;margin:16px 0 6px}.big{font-size:2.4rem;font-weight:800;color:var(--acc);line-height:1.1}.sub2{color:var(--sub);font-size:.85rem;margin:2px 0 0}.grid2{display:flex;gap:10px;margin-top:12px}.grid2>div{flex:1;background:var(--bg);border-radius:10px;padding:10px;text-align:center}.grid2 b{display:block;font-size:1.3rem}.grid2 span{font-size:.75rem;color:var(--sub)}.cr{margin:8px 0 2px}.ch{display:flex;justify-content:space-between;font-size:.82rem;gap:8px}.weak{padding-left:20px;margin:4px 0;font-size:.92rem}.weak em{color:var(--ng);font-style:normal;font-weight:700}.dt{width:100%;font-size:.85rem;border-collapse:collapse}.dt td,.dt th{padding:5px;border-bottom:1px solid var(--line);text-align:left}
 textarea.t{width:100%;font:inherit;font-size:1rem;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical;min-height:120px}.kwl{font-weight:700;margin:12px 0 4px;color:var(--acc)}.kws{display:flex;flex-wrap:wrap;gap:6px}.kw{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.82rem;color:var(--ng)}.kw.hit{color:var(--ok);border-color:var(--ok)}
 .tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin:6px 0 10px}.tab{flex:1;border:0;background:transparent;color:var(--sub);font:inherit;font-weight:700;font-size:.95rem;padding:10px 4px;border-radius:9px}.tab[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
-</style></head><body><main>
+.collect{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:10;max-width:min(310px,calc(100vw - 16px));font-size:10px;line-height:1.45;color:var(--sub)}
+.collect details{border:1px solid var(--line);border-radius:8px;background:var(--card);box-shadow:0 2px 8px #0002;padding:4px 7px}.collect summary{cursor:pointer;list-style:none;white-space:nowrap}.collect summary::-webkit-details-marker{display:none}.collect-info{max-width:300px;padding:4px 2px 1px}.collect-info p{margin:0}
+.collect-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style></head><body><main>
 <h1>地理 期末対策 一問一答</h1>
 <p class="sub">中1 2学期期末 ／ 西アジア・中央アジア・アフリカ</p>
 <div class="tabs" role="tablist"><button class="tab" id="quizBtn" aria-pressed="true">一問一答</button><button class="tab" id="descBtn" aria-pressed="false">記述</button><button class="tab" id="statBtn" aria-pressed="false">統計</button></div>
 <div class="chips" id="chips"></div>
 <div class="tools"><button class="tog" id="shuf" aria-pressed="false">シャッフル</button><button class="tog" id="wrongOnly" aria-pressed="false">間違いだけ</button><span class="cnt" id="cnt"></span></div>
+<section class="collect" aria-label="回答の記録"><details><summary>ⓘ</summary><div class="collect-info"><p>改善のため、クイズの回答と端末情報を記録しています。</p></div></details><p id="recordStatus" class="collect-status" aria-live="polite"></p></section>
 <div class="bar"><i id="prog"></i></div>
 <div id="view"></div>
 </main>
@@ -192,6 +195,9 @@ function recCat(cat,ok){const ds=dayKey(new Date());
  const b=st.d[ds]||(st.d[ds]={n:0,ok:0});b.n++;if(ok)b.ok++;
  try{localStorage.setItem(ST_KEY,JSON.stringify(st))}catch(e){}}
 function rec(k,ok){recCat(D[k][0],ok)}
+const RECORD_URL="https://script.google.com/macros/s/AKfycbxdGf1LJR32EN0utA32gfq_F8RCXMnDg05q0YoFjAEkcRftJqkR05gho8BRzsGrAAMG/exec";
+async function deviceInfo(){const ua=navigator.userAgent||"";let model="",platform=navigator.userAgentData?.platform||navigator.platform||"不明";try{const d=await navigator.userAgentData?.getHighEntropyValues(["model","platform"]);model=(d?.model||"").trim();platform=d?.platform||platform}catch{}if(!model){if(/iPhone|iPod/i.test(ua))model="iPhone/iPod（詳細型番は取得不可）";else if(/iPad/i.test(ua))model="iPad（詳細型番は取得不可）";else{const m=ua.match(/Android\s[^;)]*;\s*([^;)]+?)(?:\sBuild\/[^;)]+)?[;)]/i);if(m&&!/^(?:wv|mobile|linux|k)$/i.test(m[1].trim()))model=m[1].trim()}}const browser=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Chrome\/|CriOS\//.test(ua)?"Chrome":/Firefox\/|FxiOS\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"不明";const tablet=/iPad|Tablet/i.test(ua)||(/Android/i.test(ua)&&!/Mobile/i.test(ua))||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);const mobile=typeof navigator.userAgentData?.mobile==="boolean"?navigator.userAgentData.mobile:/Mobi|iPhone|iPod/i.test(ua)||(/Android/i.test(ua)&&!tablet);const kind=tablet?"タブレット":mobile?"スマホ":"PC";return "端末種別:"+kind+" / 端末名:"+(model||"取得不可")+" / OS:"+platform+" / ブラウザ:"+browser}
+async function sendRecord(question,answer,correct,format){if(!answer.trim())return;const payload={site:"地理",question:question.slice(0,500),answer:answer.slice(0,500),correct:!!correct,device:await deviceInfo(),mode:format};fetch(RECORD_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(payload)}).then(()=>{$("recordStatus").textContent="回答を記録先へ送信しました。"}).catch(()=>{$("recordStatus").textContent="送信できませんでした。"})}
 const pc=(n,o)=>n?Math.round(o/n*100)+"%":"—";
 function renderStats(){
  setTab("statBtn");
@@ -225,9 +231,9 @@ function render(){
  v.innerHTML=`<div class="card"><div class="tag">${C[d[0]]}</div><p class="q">${esc(d[1])}</p>${MAP[d[0]]?`<details class="map"${mapOpen?" open":""}><summary>地図(ノートより)</summary><div class="mw"><img src="${MAP[d[0]]}" alt="ノートの地図"></div><p class="mh">タップで拡大・縮小</p></details>`:""}${shown?`${verdict?`<p class="vd ${verdict}">${verdict==="ok"?"正解!":"不正解"}</p>`:""}${typed?`<p class="mine">あなたの答え:${esc(typed)}</p>`:""}<p class="a">${esc(d[2])}</p>${d[3]?`<div class="memo">メモ:${esc(d[3])}</div>`:""}`:""}<div class="spacer"></div>${shown?`${verdict?`<div class="row"><button class="b" id="n">次へ</button></div>`:`<div class="row"><button class="b ng" id="x">まだ</button><button class="b ok" id="o">わかった</button></div>`}`:`<input class="t" id="inp" placeholder="答えを入力" autocomplete="off" autocapitalize="off" enterkeyhint="done"><div class="row"><button class="b ghost" id="sk">わからない</button><button class="b" id="s">答える</button></div>`}</div>`;
  const dt=v.querySelector("details.map");if(dt){dt.ontoggle=()=>{mapOpen=dt.open};const im=dt.querySelector("img");im.onclick=()=>im.classList.toggle("zoom");}
  if(shown&&verdict){$("n").onclick=()=>{i++;shown=false;verdict=null;typed="";render()};}
- else if(shown){$("o").onclick=()=>{right++;wrong.delete(list[i]);save();rec(list[i],true);i++;shown=false;render()};$("x").onclick=()=>{wrong.add(list[i]);save();rec(list[i],false);i++;shown=false;render()};}
+ else if(shown){$("o").onclick=()=>{right++;wrong.delete(list[i]);save();rec(list[i],true);sendRecord(d[1],typed,true,"一問一答");i++;shown=false;render()};$("x").onclick=()=>{wrong.add(list[i]);save();rec(list[i],false);sendRecord(d[1],typed,false,"一問一答");i++;shown=false;render()};}
  else{const go=()=>{const t=$("inp").value.trim();if(!t)return;typed=t;shown=true;
-  if(auto(d[2])){const ok=vars(d[2]).includes(nz(t));verdict=ok?"ok":"ng";if(ok){right++;wrong.delete(list[i])}else wrong.add(list[i]);save();rec(list[i],ok)}else verdict=null;render()};
+  if(auto(d[2])){const ok=vars(d[2]).includes(nz(t));verdict=ok?"ok":"ng";if(ok){right++;wrong.delete(list[i])}else wrong.add(list[i]);save();rec(list[i],ok);sendRecord(d[1],typed,ok,"一問一答")}else verdict=null;render()};
   $("s").onclick=go;$("inp").focus({preventScroll:true});$("inp").onkeydown=e=>{if(e.key==="Enter")go()};
   $("sk").onclick=()=>{typed="";shown=true;verdict="ng";wrong.add(list[i]);save();rec(list[i],false);render()};}
 }
@@ -253,7 +259,7 @@ function renderDesc(){
  }
  v.innerHTML=`<div class="card"><div class="tag">${C[d[0]]}</div><p class="q">${esc(d[1])}</p>${body}</div>`;
  if(!dShown){const go=()=>{dTyped=$("dta").value.trim();dShown=true;renderDesc()};$("dsh").onclick=go;$("dta").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();go()}};$("dta").focus({preventScroll:true});}
- else{$("dno").onclick=()=>{recCat(d[0],false);di++;dShown=false;renderDesc()};$("dyes").onclick=()=>{recCat(d[0],true);di++;dShown=false;renderDesc()};}
+ else{$("dno").onclick=()=>{recCat(d[0],false);sendRecord(d[1],dTyped,false,"記述");di++;dShown=false;renderDesc()};$("dyes").onclick=()=>{recCat(d[0],true);sendRecord(d[1],dTyped,true,"記述");di++;dShown=false;renderDesc()};}
 }
 $("quizBtn").onclick=()=>{if(mode!=="quiz"){mode="quiz";build();}};
 $("descBtn").onclick=()=>{if(mode!=="desc")buildDesc();};
